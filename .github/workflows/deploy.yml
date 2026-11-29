@@ -38,6 +38,7 @@ jobs:
           mkdir -p _site/nba-fantasy-league
           cp index.html _site/
           cp -r nba-fantasy-league-src/dist/* _site/nba-fantasy-league/
+          cp -r murder-mystery _site/
 
       - uses: actions/upload-pages-artifact@v3
         with:
