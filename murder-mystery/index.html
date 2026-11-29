@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1726">
+<title>The Snow Globe Affair</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.42.0/dist/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
+<style>
+:root{--bg:#0e1726;--card:#16223a;--card2:#1d2b47;--border:#2a3a5c;--text:#eef2f8;--text2:#a9b6cc;--muted:#6f7f9c;--accent:#d9b25f;--accent2:#f0d28c;--danger:#ff7b7b;--ok:#7fd1a8;--voice:Georgia,"Times New Roman",serif;--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background:radial-gradient(ellipse at top,#1b2c4d 0%,var(--bg) 60%) fixed}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:20px 16px calc(40px + env(safe-area-inset-bottom))}
+h1{font-family:var(--voice);font-weight:400;font-size:32px;letter-spacing:.3px;margin-bottom:6px}
+h2{font-family:var(--voice);font-weight:400;font-size:24px;margin-bottom:4px}
+p{line-height:1.6;margin:0 0 8px}
+p:last-child{margin-bottom:0}
+b{font-weight:600}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin:0 0 12px}
+.lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 6px}
+.sub{color:var(--text2);font-size:15px}
+.sec{border-top:1px solid var(--border);padding-top:14px;margin-top:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.box{background:var(--card2);border-radius:10px;padding:12px 14px}
+.voice{font-family:var(--voice);font-size:17px}
+.lock{color:var(--muted);font-size:14px}
+.err{font-size:14px;color:var(--danger);margin-top:8px;min-height:1em}
+.mono{font-family:var(--mono)}
+button,.btn{font:inherit;font-size:15px;padding:10px 16px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;min-height:44px}
+button:active{transform:scale(.98)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1a1306;font-weight:600}
+button.ghost{background:transparent}
+button.on{background:var(--accent);border-color:var(--accent);color:#1a1306}
+button.link{background:none;border:none;color:var(--text2);padding:4px 0;min-height:0;text-decoration:underline;font-size:14px}
+input,textarea{font:inherit;font-size:16px;width:100%;padding:11px 13px;border-radius:10px;border:1px solid var(--border);background:#0f1a2e;color:var(--text);outline:none}
+input:focus,textarea:focus{border-color:var(--accent)}
+textarea{min-height:260px;resize:vertical;line-height:1.5}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:0 0 auto;padding:8px 14px;min-height:38px;font-size:14px}
+.top{font-size:14px;color:var(--text2);margin-bottom:12px}
+.sched{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px 12px;font-size:15px}
+.guest{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--border)}
+.guest:first-of-type{border-top:none}
+.qr{background:#fff;border-radius:12px;padding:12px;width:min(260px,100%);margin:8px auto}
+.qr svg{display:block;width:100%;height:auto}
+.cover{text-align:center;padding:40px 18px}
+.cover i{font-size:40px;color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:#1a1306;padding:10px 16px;border-radius:999px;font-size:14px;font-weight:600;z-index:5}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main class="wrap" id="app"><p class="lock">Loading the party...</p></main>
+<script>
+const CH=[
+{n:"Robin Frost",r:"Gideon's only child and presumed heir to Frost & Fir.",mY:"Last week your father told you he's selling Frost & Fir and putting every cent into a trust you can't touch.",mT:"Gideon was selling the company and locking Robin out of the money.",sY:"You've been secretly running a rival online décor shop using Frost & Fir's own supplier list.",sT:"Robin has been secretly running a rival décor shop using the company's own supplier list.",ms:"the sale of the company and the inheritance he was taking from you"},
+{n:"Jamie Holloway",r:"Gideon's co-founder, there since the garage days.",mY:"Gideon planned to vote you off the board in January, after twenty years.",mT:"Gideon was planning to push Jamie off the board in January.",sY:"You quietly borrowed $40,000 of company money to keep your failing restaurant afloat.",sT:"Jamie quietly borrowed $40,000 of company money to prop up a failing restaurant.",ms:"pushing you off the board"},
+{n:"Noel Ashby",r:"Gideon's long-suffering personal assistant of six years.",mY:"You designed the Starfall ornament line that made millions. Gideon put his name on it and gave you a fruit basket.",mT:"Noel designed the bestselling Starfall ornaments, and Gideon took all the credit.",sY:"You've been reading Gideon's private email for months.",sT:"Noel has been reading Gideon's private email for months.",ms:"the Starfall designs he stole from you"},
+{n:"Kris Marlowe",r:"Gideon's next-door neighbour across the frozen inlet.",mY:"Gideon's 80,000-bulb light display shines straight into your bedroom. When you unplugged it, he sued you.",mT:"Gideon was suing Kris over a sabotaged extension cord in their Christmas-lights feud.",sY:"Last year you won the town's best holiday lights prize by submitting a photo of Gideon's display as your own.",sT:"Kris won last year's town lights contest with a photo of Gideon's display.",ms:"the lawsuit over the lights"},
+{n:"Sasha Reyes",r:"The celebrity chef catering tonight's dinner.",mY:"Gideon owns the building your restaurant is in, and he served you an eviction notice for January 2nd.",mT:"Gideon was evicting Sasha's restaurant on January 2nd.",sY:"Tonight's from-scratch Yule log came from a grocery store bakery. You changed the box.",sT:"Sasha's from-scratch Yule log tonight was store-bought.",ms:"evicting your restaurant"},
+{n:"Frankie Vale",r:"A lifestyle influencer Gideon hired to promote this year's collection.",mY:"You posted a video of a Frost & Fir wreath falling apart. It went viral, and Gideon threatened to sue you into oblivion.",mT:"Gideon was threatening to sue Frankie over a viral video mocking his wreaths.",sY:"More than half of your 900,000 followers are bought.",sT:"More than half of Frankie's followers are fake.",ms:"the lawsuit over your video"},
+{n:"Ellis Moore",r:"Gideon's lawyer and the executor of his estate.",mY:"Gideon found out you billed him for 300 hours you never worked, and planned to report you on Monday.",mT:"Gideon caught Ellis overbilling him and was about to report them.",sY:"Gideon signed a new will last week. You know what's in it, and you've told no one.",sT:"Ellis knows what's in a new will Gideon signed last week.",ms:"the overbilling he was about to report"},
+{n:"Remy Castellano",r:"Gideon's ex-spouse. The divorce was memorable.",mY:"Gideon's memoir comes out in January, with a whole chapter about you. It is not flattering.",mT:"Gideon's upcoming memoir has a brutal chapter about Remy.",sY:"You never gave back your key to the lodge, and you've let yourself in more than once this year.",sT:"Remy still has a key to the lodge, and has used it.",ms:"the memoir"},
+{n:"Blair Whitlock",r:"The investor brokering the sale of Frost & Fir.",mY:"Yesterday Gideon told you he's switching brokers, cutting your firm out of a commission that would have saved it.",mT:"Gideon was cutting Blair's firm out of the sale, and a huge commission with it.",sY:"Your investment firm is weeks away from bankruptcy.",sT:"Blair's investment firm is weeks away from bankruptcy.",ms:"the commission he cut you out of"},
+{n:"Drew Penhaligon",r:"Head of product at Frost & Fir.",mY:"Gideon planned to publicly blame you for this year's light-strand recall, even though rushing it out was his call.",mT:"Gideon was going to pin the big light-strand recall on Drew.",sY:"You have a job offer from Frost & Fir's biggest rival, and you've been sending them prototypes.",sT:"Drew has been leaking prototypes to a rival company.",ms:"the recall he was pinning on you"},
+{n:"Jules Okafor",r:"Director of the Frost Foundation, Gideon's charity.",mY:"Gideon was going to shut down the foundation and fire you at midnight, in front of everyone.",mT:"Gideon was going to shut the foundation down and fire Jules in front of everyone.",sY:"Last spring's staff retreat in Aruba was paid for with donation money.",sT:"Jules paid for a staff trip to Aruba with charity donations.",ms:"shutting down the foundation"},
+{n:"Sky Lindqvist",r:"Robin's partner. They got engaged in October.",mY:"Gideon swore he'd make sure you never saw a cent if you married Robin.",mT:"Gideon threatened to cut Sky off if the wedding to Robin went ahead.",sY:"Two weeks ago Gideon offered you $50,000 to call off the engagement. You took the cheque, and haven't decided whether to cash it.",sT:"Sky took a $50,000 cheque from Gideon to call off the engagement.",ms:"his threats about the wedding"}
+];
+const TR=[
+{v:["mulled wine","eggnog"],own:["Your drink tonight: mulled wine, ladled from the pot by the fireplace.","Your drink tonight: eggnog, with a generous splash of rum."],obs:["Around 9:30 you saw {n} ladling a mug of mulled wine from the pot by the fireplace.","Around 9:30 you saw {n} pouring a mug of eggnog, heavy on the rum."],ev:["A mug lies tipped over on the rug beside the body. Gideon only drinks scotch, and his glass is still on the desk, so the mug was the killer's. It held mulled wine. It still smells of cloves.","A mug lies tipped over on the rug beside the body. Gideon only drinks scotch, and his glass is still on the desk, so the mug was the killer's. It held eggnog, thick and laced with rum."]},
+{v:["gold glitter","flour"],own:["Around 10pm you helped wrap last-minute gifts in the den. Gold glitter got all over your hands.","Around 10pm you helped roll out cookie dough in the kitchen. You were floury up to the elbows."],obs:["Around 10pm you saw {n} in the den wrapping gifts, covered in gold glitter.","Around 10pm you saw {n} in the kitchen rolling cookie dough, floury up to the elbows."],ev:["The snow globe was wiped, but not carefully. Caught in the seam of its base: fine gold glitter, the same as the gift wrap in the den.","The snow globe was wiped, but not carefully. Caught in the seam of its base: a dusting of flour, the same as on the kitchen counters."]},
+{v:["pine sap","cellar dust"],own:["Around 10:45 you went out to the woodpile and hauled in logs. Your hands were sticky with pine sap.","Around 10:45 Gideon sent you down to the wine cellar for a bottle. It was dusty and full of cobwebs."],obs:["Around 10:45 you saw {n} coming in from the woodpile with an armful of logs.","Around 10:45 you saw {n} coming up from the wine cellar holding a dusty bottle."],ev:["On the study's door handle and light switch: sticky smears of pine sap and a sliver of bark, from the woodpile out back.","On the study's door handle and light switch: a grey film of dust and a strand of cobweb, from the wine cellar."]}
+];
+const GROUP=["in the kitchen, helping Pat plate the midnight dessert","in the living room by the tree, in a cutthroat game of gift swap","in the game room, playing pool"];
+const SOLO=["upstairs in a guest room, lying down with a headache","in the laundry room, digging through the coat pile","on the front porch, getting some air","in the library, reading by the fire","in the sunroom, watching the snow come down","in the downstairs bathroom, for quite a while"];
+function hash(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return h>>>0}
+function mb(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function parse(c){c=(c||"").trim().toUpperCase().replace(/\s+/g,"");const i=c.lastIndexOf("-");if(i<1)return null;const m=parseInt(c.slice(i+1),36);if(isNaN(m)||m<=0||m>=4096)return null;const P=[];for(let b=0;b<12;b++)if(m&(1<<b))P.push(b);if(P.length<9)return null;return{code:c,P:P}}
+function gen(c){const m=parse(c);if(!m)return null;const rnd=mb(hash(m.code));
+const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a};
+const P=m.P,N=P.length,K=P[Math.floor(rnd()*N)];
+const inn=sh(P.filter(p=>p!==K)),S=N>=11?4:3,solo=inn.slice(0,S),grp=inn.slice(S);
+const ss=sh(SOLO),loc={};solo.forEach((p,i)=>loc[p]={solo:true,t:ss[i]});loc[K]={solo:true,t:ss[S]};
+const R=grp.length>=6?3:2,rooms=sh(GROUP).slice(0,R);grp.forEach((p,i)=>loc[p]={solo:false,room:i%R,t:rooms[i%R]});
+let tr;for(let k=0;k<5000;k++){tr={};P.forEach(p=>tr[p]=[0,1,2].map(()=>rnd()<.5?0:1));const kv=tr[K];const sm=(p,t)=>tr[p][t]===kv[t];
+if(P.some(p=>p!==K&&sm(p,0)&&sm(p,1)&&sm(p,2)))continue;if(solo.filter(p=>sm(p,0)).length<2)continue;if(!solo.some(p=>sm(p,0)&&sm(p,1)))continue;
+let ok=true;for(let t=0;t<3;t++){const n=P.filter(p=>tr[p][t]).length;if(n<N*.25||n>N*.75)ok=false}if(ok)break}
+const obs={};P.forEach(p=>obs[p]=[]);for(let t=0;t<3;t++){let d;do{d=sh(P)}while(d.some((x,i)=>x===P[i]));d.forEach((q,i)=>obs[q][t]=P[i])}
+const ring=sh(P),rum={};ring.forEach((p,i)=>rum[p]=[ring[(i+1)%N],ring[(i+2)%N]]);
+return{code:m.code,P:P,K:K,loc:loc,tr:tr,obs:obs,rum:rum}}
+function rw(){const w=["JINGLE","TINSEL","HOLLY","COCOA","SLEIGH","FROST","GARLAND","SNOWDRIFT","CANDYCANE","NUTMEG"];return w[Math.floor(Math.random()*w.length)]+(10+Math.floor(Math.random()*90))}
+
+// Casting: guest names + game word -> which characters are in play and who plays whom.
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9 ]/g,"").replace(/\s+/g," ").trim();
+const cleanWord=w=>String(w||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+function enc(o){const b=new TextEncoder().encode(JSON.stringify(o));let s="";b.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function dec(t){try{const s=atob(t.replace(/-/g,"+").replace(/_/g,"/"));const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(s,c=>c.charCodeAt(0))));if(typeof o.w!=="string"||!Array.isArray(o.n))return null;return o}catch(e){return null}}
+function cast(o){const w=cleanWord(o.w),names=o.n.map(x=>String(x).trim()).filter(Boolean),N=names.length;
+if(!w||N<9||N>12||new Set(names.map(norm)).size!==N)return null;
+const rnd=mb(hash("CAST|"+w+"|"+names.map(norm).join("|")));
+const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a};
+let m=0;sh([...Array(12).keys()]).slice(0,N).forEach(i=>m|=1<<i);
+const g=gen(w+"-"+m.toString(36).toUpperCase());if(!g)return null;
+const order=sh(names.map((_,i)=>i));g.who={};g.P.forEach((p,i)=>g.who[p]=names[order[i]]);
+g.word=w;g.names=names;return g}
+function findGuest(g,input){const q=norm(input);if(!q)return null;
+const byFull=g.P.filter(p=>norm(g.who[p])===q);if(byFull.length===1)return byFull[0];
+const byFirst=g.P.filter(p=>norm(g.who[p]).split(" ")[0]===q.split(" ")[0]);if(byFirst.length===1)return byFirst[0];
+const byPre=g.P.filter(p=>norm(g.who[p]).startsWith(q));if(byPre.length===1)return byPre[0];
+return byFirst.length>1||byPre.length>1?"many":null}
+
+// State, persisted per game so a refresh keeps your place.
+let S={view:"home",tok:null,G:null,role:null,me:null,round:1,tab:"card",shown:false,pend:null,rv:0,err:"",setupNames:"",setupWord:rw()};
+const key=()=>"sga:"+S.role+":"+S.tok;
+function save(){try{localStorage.setItem(key(),JSON.stringify({me:S.me,round:S.round}))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem(key())||"{}")}catch(e){return{}}}
+const base=()=>location.href.split("#")[0];
+const playLink=()=>base()+"#play="+S.tok;
+function route(){const h=location.hash.slice(1);const[r,t]=[h.split("=")[0],h.slice(h.indexOf("=")+1)];
+Object.assign(S,{pend:null,rv:0,err:"",shown:false});
+if((r==="host"||r==="play")&&t){const o=dec(t),g=o&&cast(o);if(!g){S.view="bad";return render()}
+Object.assign(S,{view:r,tok:t,G:g,role:r,tab:r==="host"?"invite":"card"});const st=load();S.round=st.round||1;S.me=r==="play"&&typeof st.me==="number"&&g.P.includes(st.me)?st.me:null}
+else if(r==="new")S.view="setup";else S.view="home";
+render()}
+window.addEventListener("hashchange",route);
+
+function nm(a){a=a.map(p=>CH[p].n);return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1]}
+function sec(l,h){return`<div class="sec"><p class="lbl">${l}</p>${h}</div>`}
+function lock(r){return`<p class="lock"><i class="ti ti-lock" aria-hidden="true"></i> Unlocks in round ${r}</p>`}
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
+
+function act(a,x){
+if(a==="go")location.hash=x;
+else if(a==="reroll"){S.setupWord=rw()}
+else if(a==="create"){const names=document.getElementById("names").value.split(/\n|,/).map(s=>s.trim()).filter(Boolean);const w=cleanWord(document.getElementById("word").value);
+S.setupNames=document.getElementById("names").value;S.setupWord=w;
+if(names.length<9||names.length>12)S.err=`Enter 9 to 12 guests (you have ${names.length}).`;
+else if(new Set(names.map(norm)).size!==names.length)S.err="Two guests have the same name. Add a last initial to tell them apart.";
+else if(!w)S.err="Enter a game word.";
+else{location.hash="host="+enc({w:w,n:names});return}}
+else if(a==="checkin"){const v=document.getElementById("me").value,p=findGuest(S.G,v);
+if(p==="many")S.err="More than one guest matches that. Try your full name.";else if(p===null)S.err="That name isn't on the guest list. Check the spelling, or ask the host.";else{S.me=p;S.shown=false;S.err="";save()}}
+else if(a==="switch"){S.me=null;S.shown=false;save()}
+else if(a==="show"){S.shown=true}
+else if(a==="hide"){S.shown=false}
+else if(a==="tab"){S.tab=x;S.pend=null;S.rv=0}
+else if(a==="ask"){S.pend=x}
+else if(a==="cancel"){S.pend=null}
+else if(a==="next"){S.round=Math.min(3,S.round+1);S.pend=null;save()}
+else if(a==="rv"){S.rv=x}
+else if(a==="copy"){const l=playLink();(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>toast("Link copied"),()=>prompt("Copy this link:",l));return}
+else if(a==="share"){navigator.share({title:"The Snow Globe Affair",text:"Check in for the murder mystery:",url:playLink()}).catch(()=>{});return}
+render()}
+
+function card(p){const g=S.G,r=S.round,c=CH[p],K=p===g.K,L=g.loc[p];
+let role=K?`<p><b>You killed Gideon.</b> At about 11:35 you slipped into the study to have it out with him about ${c.ms}. He laughed in your face. The snow globe was in your hand before you knew it. You wiped it on your sleeve, lost track of your mug in the panic, and went straight ${L.t} as if nothing had happened.</p><p>Goal: don't get caught. You may lie about anything.</p>`:`<p><b>You are innocent.</b> Someone at this party killed Gideon, and it wasn't you.</p><p>Goal: work out who did it. Answer honestly about your facts and sightings. You can dodge questions about your motive and secret.</p>`;
+let loc;if(K)loc=`From 11:30 to 11:55 you were really in the study with Gideon. Your cover story: you were ${L.t}. Nobody can confirm it or disprove it.`;
+else if(L.solo)loc=`From 11:30 to 11:55 you were ${L.t}, alone. Nobody can confirm it.`;
+else{const w=g.P.filter(q=>q!==p&&!g.loc[q].solo&&g.loc[q].room===L.room);loc=`From 11:30 to 11:55 you were ${L.t} with ${nm(w)}. You can all vouch for each other.`}
+let facts=`<p>${loc}</p>`+[0,1,2].map(t=>`<p>${TR[t].own[g.tr[p][t]]}</p>`).join("")+(K?`<p class="sub">The evidence will match these facts, and other guests may have seen you. Lie carefully.</p>`:"");
+let sw=[0,1,2].map(t=>{if(r<t+1)return lock(t+1);const q=g.obs[p][t];return`<p>${TR[t].obs[g.tr[q][t]].replace("{n}",CH[q].n)}</p>`}).join("");
+let gos=(r>=2?`<p>Gossip you've heard: ${CH[g.rum[p][0]].sT}</p>`:lock(2))+(r>=3?`<p>You overheard: ${CH[g.rum[p][1]].mT}</p>`:lock(3));
+return`<div class="card"><div class="row between" style="align-items:flex-start"><div><p class="lbl">You are playing</p><h2>${c.n}</h2><p class="sub">${c.r}</p></div><button class="ghost" onclick="act('hide')"><i class="ti ti-eye-off" aria-hidden="true"></i> Hide</button></div>
+${sec("Your role",`<div class="box">${role}</div>`)}${sec("Your motive (keep it quiet if you can)",`<p>${c.mY}</p>`)}${sec("Your secret (don't volunteer it)",`<p>${c.sY}</p>`)}
+${sec(K?"The truth about your night":"Your facts (answer honestly if asked)",facts)}${sec(K?"What you saw tonight (true, but you may twist it)":"What you saw tonight (share honestly)",sw)}${sec("Gossip",gos)}</div>`}
+function myCard(){if(!S.shown)return`<div class="card cover"><i class="ti ti-lock" aria-hidden="true"></i><h2 style="margin-top:10px">${esc(S.G.who[S.me])}, your card is ready</h2><p class="sub">Make sure nobody is looking over your shoulder.</p><div class="row" style="justify-content:center;margin-top:14px"><button class="primary" onclick="act('show')"><i class="ti ti-eye" aria-hidden="true"></i> Show my card</button></div></div>`;return card(S.me)}
+function party(showWho){const g=S.G;return`<div class="card"><p class="lbl">Who's at the party (everyone knows this)</p>${g.P.map(p=>`<div class="guest"><div><b>${CH[p].n}</b><br><span class="sub">${CH[p].r}</span></div>${showWho?`<div class="sub" style="text-align:right;white-space:nowrap">${esc(g.who[p])}</div>`:""}</div>`).join("")}</div>`}
+function story(){return`<div class="card voice"><p>It's Christmas Eve at Frost Hollow, the lakeside lodge of Gideon Frost, founder of the luxury holiday décor company Frost & Fir. Every year he throws a party for family, friends, and business associates, and this year he promised news at midnight that would change everything.</p><p>A snowstorm closed the only road at 9pm, and cell service went with it. Nobody has arrived or left since.</p><p>At 11:30, Pat the caretaker brought Gideon tea in his study. He was alive and in a foul mood. At 11:55, Pat went back and found him dead on the rug, struck with the heavy antique snow globe from his desk.</p><p>The police can't get through until the plows come at dawn. One of the guests is a murderer.</p></div>`+party(true)}
+function evid(){const g=S.G,r=S.round,k=g.tr[g.K];return[0,1,2].map(t=>`<div class="card"><p class="lbl">Round ${t+1} evidence</p>${r>=t+1?`<p>${TR[t].ev[k[t]]}</p>`:lock(t+1)}</div>`).join("")}
+function invite(){const l=playLink();let qr="";try{if(window.qrcode){const q=qrcode(0,"M");q.addData(l);q.make();qr=`<div class="qr">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div>`}}catch(e){}
+return`<div class="card"><p class="lbl">Guest check-in</p><p>Have each guest scan this or open the link, then type their name. Their phone will hand them their character and their private card.</p>${qr}
+<div class="row" style="justify-content:center;margin-top:8px"><button class="primary" onclick="act('copy')"><i class="ti ti-copy" aria-hidden="true"></i> Copy guest link</button>${navigator.share?`<button onclick="act('share')"><i class="ti ti-share" aria-hidden="true"></i> Share</button>`:""}</div>
+<p class="sub" style="margin-top:12px">Playing too? Open the guest link on your own phone and check in like everyone else. Keep this host page to yourself, because it has the reveal.</p></div>
+<div class="card"><p class="lbl">Guest list (${S.G.names.length})</p>${S.G.names.map(n=>`<p>${esc(n)}</p>`).join("")}</div>`}
+function guide(){const rows=[["5:30","Arrivals and drinks. Everyone checks in and reads their card; round 1 is already open."],["6:15","Read the story and round 1 evidence aloud. Appetizers and questioning."],["7:00","Start round 2: new evidence, sightings, and gossip. Main course."],["7:45","Start round 3: final evidence and sightings. Dessert."],["8:30","Everyone writes down who did it and why, in secret."],["8:45","Open the reveal tab and read it aloud."]];
+return`<div class="card"><p class="lbl">Tonight's schedule</p><div class="sched">${rows.map(x=>`<div><b>${x[0]}</b></div><div>${x[1]}</div>`).join("")}</div></div>
+<div class="card"><p class="lbl">House rules</p><p>No acting or speeches needed. Talk normally and read straight from your card if you like.</p><p>Innocent guests must answer honestly about their facts and sightings, but can dodge questions about their motive and secret. The killer can lie about anything.</p><p>The killer is picked at random from the guest list and game word, so nobody knows who it is, including the host.</p></div>
+<div class="card"><p class="lbl">Rounds</p><p>Phones don't talk to each other, so when you call a new round, everyone taps <b>Start round</b> on their own phone. New sightings and gossip appear on their card.</p></div>`}
+function reveal(){const g=S.G,K=g.K,k=g.tr[K];
+if(S.rv===0)return`<div class="card"><p>Do this at the very end, once everyone has written down their accusation.</p>${S.round<3?`<p style="color:var(--accent2)">You're only in round ${S.round}.</p>`:""}<button onclick="act('rv',1)"><i class="ti ti-search" aria-hidden="true"></i> Reveal the killer</button></div>`;
+if(S.rv===1)return`<div class="card"><p>Are you sure? Everyone looking at this screen will see the answer.</p><div class="row"><button class="primary" onclick="act('rv',2)">Yes, reveal it</button><button onclick="act('rv',0)">Not yet</button></div></div>`;
+const cl=g.P.filter(p=>!g.loc[p].solo),un=g.P.filter(p=>g.loc[p].solo);
+const m0=un.filter(p=>g.tr[p][0]===k[0]),m1=m0.filter(p=>g.tr[p][1]===k[1]),m2=m1.filter(p=>g.tr[p][2]===k[2]);
+const wit=[0,1,2].map(t=>{const q=g.P.find(q=>g.obs[q][t]===K);return`<p>${CH[q].n} saw it: ${TR[t].obs[k[t]].replace("{n}",CH[K].n).replace(/^Around [^ ]+ you saw /,"")}</p>`}).join("");
+return`<div class="card"><p class="lbl">The killer</p><h2>${CH[K].n}</h2><p class="sub" style="margin-bottom:10px">played by ${esc(g.who[K])}</p><p class="voice">At about 11:35, ${CH[K].n} slipped into the study to confront Gideon about ${CH[K].ms.replace(/\byou\b/g,"them").replace(/\byour\b/g,"their")}. He laughed. The snow globe did the rest. Then they went ${g.loc[K].t} and claimed they'd been there all along.</p>
+${sec("How the clues pointed to them",`<p>Alibis confirmed by other guests cleared ${nm(cl)}.</p><p>That left ${nm(un)} with no one to back them up.</p><p>The mug held ${TR[0].v[k[0]]}: ${nm(m0)}.</p><p>The snow globe had ${TR[1].v[k[1]]}: ${nm(m1)}.</p><p>The door handle had ${TR[2].v[k[2]]}: only ${nm(m2)}.</p>`)}
+${sec("Who saw the killer",wit)}</div>`}
+function roundBar(){const r=S.round;let h=`<div class="row between top"><div>Round <b style="color:var(--text)">${r}</b> of 3</div>${r<3?`<button onclick="act('ask','round')"><i class="ti ti-arrow-right" aria-hidden="true"></i> Start round ${r+1}</button>`:""}</div>`;
+if(S.pend==="round")h+=`<div class="card"><p>Start round ${r+1}? Only do this when the host calls it. New evidence and card details unlock.</p><div class="row"><button class="primary" onclick="act('next')">Start round ${r+1}</button><button onclick="act('cancel')">Cancel</button></div></div>`;return h}
+function tabs(list){return`<div class="tabs">${list.map(t=>`<button class="${S.tab===t[0]?"on":""}" onclick="act('tab','${t[0]}')">${t[1]}</button>`).join("")}</div>`}
+
+function render(){const el=document.getElementById("app");let h="";
+if(S.view==="home")h=`<div class="card"><h1>The Snow Globe Affair</h1><p class="sub">A Christmas Eve murder mystery for 9 to 12 guests. Everyone checks in on their own phone and gets a secret character. The killer is chosen at random, so the host can play too.</p><div class="row" style="margin-top:14px"><button class="primary" onclick="act('go','new')"><i class="ti ti-settings" aria-hidden="true"></i> Host a new game</button></div><p class="sub" style="margin-top:14px">Guest? Open the link or scan the QR code your host sent you.</p></div>`;
+else if(S.view==="bad")h=`<div class="card"><h2>That link doesn't work</h2><p class="sub">It may have been cut off when it was copied. Ask the host to send it again.</p><button onclick="act('go','')">Home</button></div>`;
+else if(S.view==="setup")h=`<div class="card"><h2>Host a new game</h2><p class="sub">Type your guests' names, one per line. Each guest gets a character automatically when they check in with their name.</p>
+<div class="sec"><p class="lbl">Guests (9 to 12)</p><textarea id="names" placeholder="Alex&#10;Priya&#10;Sam&#10;..." autocapitalize="words">${esc(S.setupNames)}</textarea></div>
+<div class="sec"><p class="lbl">Game word (any word works; it shuffles the characters and the killer)</p><div class="row"><input id="word" value="${esc(S.setupWord)}" style="flex:1;min-width:140px" autocapitalize="characters"><button onclick="S.setupNames=document.getElementById('names').value;act('reroll')"><i class="ti ti-refresh" aria-hidden="true"></i> New word</button></div>
+<p class="err">${esc(S.err)}</p><div class="row" style="margin-top:8px"><button class="primary" onclick="act('create')"><i class="ti ti-player-play" aria-hidden="true"></i> Create game</button><button class="ghost" onclick="act('go','')">Back</button></div></div></div>`;
+else if(S.view==="host"){h=`<div class="row between top"><div>Host view · game <span class="mono" style="color:var(--text)">${S.G.word}</span></div></div>`+roundBar()+tabs([["invite","Check-in"],["story","Story"],["evidence","Evidence"],["guide","Host guide"],["reveal","Reveal"]]);
+h+=S.tab==="invite"?invite():S.tab==="story"?story():S.tab==="evidence"?evid():S.tab==="guide"?guide():reveal()}
+else if(S.view==="play"){if(S.me===null)h=`<div class="card"><p class="lbl">Check in</p><h1>The Snow Globe Affair</h1><p class="sub">Enter your name as the host wrote it on the guest list.</p><div class="row" style="margin-top:12px"><input id="me" placeholder="Your name" autocomplete="given-name" autocapitalize="words" style="flex:1;min-width:160px" onkeydown="if(event.key==='Enter')act('checkin')"><button class="primary" onclick="act('checkin')">Check in</button></div><p class="err">${esc(S.err)}</p></div>`;
+else{h=`<div class="row between top"><div>Checked in as <b style="color:var(--text)">${esc(S.G.who[S.me])}</b></div><button class="link" onclick="if(confirm('Check out and check in with a different name?'))act('switch')">Not you?</button></div>`+roundBar()+tabs([["card","My card"],["story","Story"],["evidence","Evidence"]]);
+h+=S.tab==="card"?myCard():S.tab==="story"?story():evid()}}
+el.innerHTML=h;if(S.view==="play"&&S.me===null){const i=document.getElementById("me");if(i&&!matchMedia("(pointer:coarse)").matches)i.focus()}}
+window.addEventListener("load",()=>{if(S.view==="host"&&S.tab==="invite")render()});
+route();
+
+(function(){const c=document.getElementById("snow"),x=c.getContext("2d");if(!x||matchMedia("(prefers-reduced-motion: reduce)").matches)return;let w,h,f=[];
+function rs(){w=c.width=innerWidth;h=c.height=innerHeight;f=Array.from({length:Math.min(90,Math.floor(w/10))},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.8+.6,s:Math.random()*.5+.25,d:Math.random()*Math.PI*2}))}
+function t(){x.clearRect(0,0,w,h);x.fillStyle="rgba(255,255,255,.55)";f.forEach(p=>{p.y+=p.s;p.d+=.01;p.x+=Math.sin(p.d)*.3;if(p.y>h){p.y=-4;p.x=Math.random()*w}x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);x.fill()});requestAnimationFrame(t)}
+addEventListener("resize",rs);rs();t()})();
+</script>
+</body>
+</html>
