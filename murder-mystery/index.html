@@ -127,8 +127,24 @@ Object.assign(S,{pend:null,rv:0,err:"",shown:false});
 if((r==="host"||r==="play")&&t){const o=dec(t),g=o&&cast(o);if(!g){S.view="bad";return render()}
 Object.assign(S,{view:r,tok:t,G:g,role:r,tab:r==="host"?"invite":"card"});const st=load();S.round=st.round||1;S.me=r==="play"&&typeof st.me==="number"&&g.P.includes(st.me)?st.me:null}
 else if(r==="new")S.view="setup";else S.view="home";
-render()}
+render();sync()}
 window.addEventListener("hashchange",route);
+
+// Round sync through ntfy.sh: the host publishes the round number, every phone listens. The latest message wins.
+const RELAY="https://ntfy.sh/";let ES=null,live=false;
+const topic=()=>"snowglobe-"+hash(S.tok).toString(36)+hash("r|"+S.tok).toString(36);
+const typing=()=>S.view==="play"&&S.me===null;
+function soft(){if(!typing())render()}
+function setRound(r,remote){r=Math.max(1,Math.min(3,r|0));if(!r||r===S.round)return;const up=r>S.round;S.round=r;S.pend=null;save();soft();
+if(remote&&up&&S.role==="play"&&!typing()){toast("Round "+r+" has started");if(navigator.vibrate)navigator.vibrate(200)}}
+const msgRound=m=>m&&m.event==="message"?parseInt(m.message,10)||0:0;
+async function poll(){const t=S.tok;try{const txt=await(await fetch(RELAY+topic()+"/json?poll=1&since=all")).text();if(t!==S.tok)return;
+const rs=txt.split("\n").map(l=>{try{return msgRound(JSON.parse(l))}catch(e){return 0}}).filter(Boolean);if(rs.length)setRound(rs[rs.length-1],true)}catch(e){}}
+function setLive(v){if(live!==v){live=v;soft()}}
+function sync(){if(ES){ES.close();ES=null}live=false;if(!S.tok||!(S.view==="host"||S.view==="play"))return;poll();if(!window.EventSource)return;
+ES=new EventSource(RELAY+topic()+"/sse");ES.onopen=()=>{setLive(true);poll()};ES.onerror=()=>setLive(false);ES.onmessage=e=>{try{const r=msgRound(JSON.parse(e.data));if(r)setRound(r,true)}catch(x){}}}
+function publish(r){fetch(RELAY+topic(),{method:"POST",body:String(r)}).catch(()=>toast("Couldn't reach guests' phones. Tell them to tap Start round."))}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.tok)poll()});
 
 function nm(a){a=a.map(p=>CH[p].n);return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1]}
 function sec(l,h){return`<div class="sec"><p class="lbl">${l}</p>${h}</div>`}
@@ -152,7 +168,8 @@ else if(a==="hide"){S.shown=false}
 else if(a==="tab"){S.tab=x;S.pend=null;S.rv=0}
 else if(a==="ask"){S.pend=x}
 else if(a==="cancel"){S.pend=null}
-else if(a==="next"){S.round=Math.min(3,S.round+1);S.pend=null;save()}
+else if(a==="next"){S.round=Math.min(3,S.round+1);S.pend=null;save();if(S.role==="host")publish(S.round)}
+else if(a==="reset"){if(!confirm("Put every phone back to round 1?"))return;S.round=1;save();publish(1)}
 else if(a==="rv"){S.rv=x}
 else if(a==="copy"){const l=playLink();(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>toast("Link copied"),()=>prompt("Copy this link:",l));return}
 else if(a==="share"){navigator.share({title:"The Snow Globe Affair",text:"Check in for the murder mystery:",url:playLink()}).catch(()=>{});return}
@@ -181,7 +198,7 @@ return`<div class="card"><p class="lbl">Guest check-in</p><p>Have each guest sca
 function guide(){const rows=[["5:30","Arrivals and drinks. Everyone checks in and reads their card; round 1 is already open."],["6:15","Read the story and round 1 evidence aloud. Appetizers and questioning."],["7:00","Start round 2: new evidence, sightings, and gossip. Main course."],["7:45","Start round 3: final evidence and sightings. Dessert."],["8:30","Everyone writes down who did it and why, in secret."],["8:45","Open the reveal tab and read it aloud."]];
 return`<div class="card"><p class="lbl">Tonight's schedule</p><div class="sched">${rows.map(x=>`<div><b>${x[0]}</b></div><div>${x[1]}</div>`).join("")}</div></div>
 <div class="card"><p class="lbl">House rules</p><p>No acting or speeches needed. Talk normally and read straight from your card if you like.</p><p>Innocent guests must answer honestly about their facts and sightings, but can dodge questions about their motive and secret. The killer can lie about anything.</p><p>The killer is picked at random from the guest list and game word, so nobody knows who it is, including the host.</p></div>
-<div class="card"><p class="lbl">Rounds</p><p>Phones don't talk to each other, so when you call a new round, everyone taps <b>Start round</b> on their own phone. New sightings and gossip appear on their card.</p></div>`}
+<div class="card"><p class="lbl">Rounds</p><p>When you tap <b>Start round</b> here, every guest's phone moves to the new round within a few seconds, and new sightings and gossip appear on their card. If a phone shows <b>Offline</b>, that guest can tap Start round themselves.</p><p class="sub">Tried the rounds out before the party? Reset so guests start at round 1.</p><button onclick="act('reset')"><i class="ti ti-rotate" aria-hidden="true"></i> Reset everyone to round 1</button></div>`}
 function reveal(){const g=S.G,K=g.K,k=g.tr[K];
 if(S.rv===0)return`<div class="card"><p>Do this at the very end, once everyone has written down their accusation.</p>${S.round<3?`<p style="color:var(--accent2)">You're only in round ${S.round}.</p>`:""}<button onclick="act('rv',1)"><i class="ti ti-search" aria-hidden="true"></i> Reveal the killer</button></div>`;
 if(S.rv===1)return`<div class="card"><p>Are you sure? Everyone looking at this screen will see the answer.</p><div class="row"><button class="primary" onclick="act('rv',2)">Yes, reveal it</button><button onclick="act('rv',0)">Not yet</button></div></div>`;
@@ -191,8 +208,10 @@ const wit=[0,1,2].map(t=>{const q=g.P.find(q=>g.obs[q][t]===K);return`<p>${CH[q]
 return`<div class="card"><p class="lbl">The killer</p><h2>${CH[K].n}</h2><p class="sub" style="margin-bottom:10px">played by ${esc(g.who[K])}</p><p class="voice">At about 11:35, ${CH[K].n} slipped into the study to confront Gideon about ${CH[K].ms.replace(/\byou\b/g,"them").replace(/\byour\b/g,"their")}. He laughed. The snow globe did the rest. Then they went ${g.loc[K].t} and claimed they'd been there all along.</p>
 ${sec("How the clues pointed to them",`<p>Alibis confirmed by other guests cleared ${nm(cl)}.</p><p>That left ${nm(un)} with no one to back them up.</p><p>The mug held ${TR[0].v[k[0]]}: ${nm(m0)}.</p><p>The snow globe had ${TR[1].v[k[1]]}: ${nm(m1)}.</p><p>The door handle had ${TR[2].v[k[2]]}: only ${nm(m2)}.</p>`)}
 ${sec("Who saw the killer",wit)}</div>`}
-function roundBar(){const r=S.round;let h=`<div class="row between top"><div>Round <b style="color:var(--text)">${r}</b> of 3</div>${r<3?`<button onclick="act('ask','round')"><i class="ti ti-arrow-right" aria-hidden="true"></i> Start round ${r+1}</button>`:""}</div>`;
-if(S.pend==="round")h+=`<div class="card"><p>Start round ${r+1}? Only do this when the host calls it. New evidence and card details unlock.</p><div class="row"><button class="primary" onclick="act('next')">Start round ${r+1}</button><button onclick="act('cancel')">Cancel</button></div></div>`;return h}
+function roundBar(){const r=S.round,host=S.role==="host",manual=r<3&&(host||!live);
+const status=live?`<span style="color:var(--ok)">● Live</span> ${host?"guests' phones follow your rounds":"rounds follow the host"}`:`<span style="color:var(--muted)">● Offline</span> ${host?"guests tap Start round themselves":"tap Start round when the host calls it"}`;
+let h=`<div class="row between top"><div>Round <b style="color:var(--text)">${r}</b> of 3</div>${manual?`<button onclick="act('ask','round')"><i class="ti ti-arrow-right" aria-hidden="true"></i> Start round ${r+1}</button>`:""}</div><p class="sub" style="font-size:13px;margin:-6px 0 12px">${status}</p>`;
+if(S.pend==="round")h+=`<div class="card"><p>${host?`Start round ${r+1} for everyone? New evidence and card details unlock on every phone.`:`Start round ${r+1}? Only do this when the host calls it. New evidence and card details unlock.`}</p><div class="row"><button class="primary" onclick="act('next')">Start round ${r+1}</button><button onclick="act('cancel')">Cancel</button></div></div>`;return h}
 function tabs(list){return`<div class="tabs">${list.map(t=>`<button class="${S.tab===t[0]?"on":""}" onclick="act('tab','${t[0]}')">${t[1]}</button>`).join("")}</div>`}
 
 function render(){const el=document.getElementById("app");let h="";
